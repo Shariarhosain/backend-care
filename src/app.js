@@ -1,6 +1,8 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
+import swaggerUi from 'swagger-ui-express';
+import swaggerSpec from './docs/swagger.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import noteRoutes from './routes/noteRoutes.js';
@@ -9,6 +11,12 @@ import { apiLimiter } from './middleware/rateLimiter.js';
 import { notFound, errorHandler } from './middleware/error.js';
 
 const app = express();
+
+// In production the API runs behind a reverse proxy (hosting panel / Nginx).
+// Trust that one proxy so rate limiting sees the real client IP, not the proxy's.
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
 
 /* ----------------------------- Security ----------------------------- */
 
@@ -39,6 +47,19 @@ app.use((req, res, next) => {
   req.body ??= {};
   next();
 });
+
+/* ---------------------------- API docs ---------------------------- */
+
+// Swagger UI: http://localhost:5000/api-docs  (raw spec: /api-docs.json)
+app.get('/api-docs.json', (req, res) => res.json(swaggerSpec));
+app.use(
+  '/api-docs',
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec, {
+    customSiteTitle: 'SecureNotes API Docs',
+    swaggerOptions: { persistAuthorization: true }, // keep the JWT after a page refresh
+  })
+);
 
 /* ------------------------------ Routes ------------------------------ */
 
