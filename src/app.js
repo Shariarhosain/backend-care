@@ -26,7 +26,8 @@ app.use(helmet());
 // CORS: only the frontend origin(s) from .env may call this API.
 const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
-  .map((origin) => origin.trim());
+  .map((origin) => origin.trim().replace(/\/+$/, '')) // "https://site.com/" -> "https://site.com"
+  .filter(Boolean);
 
 app.use(
   cors({
